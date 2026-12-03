@@ -77,19 +77,38 @@ in
   # Host-specific system packages
   environment.systemPackages = with pkgs; [
     inputs.zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.default
+    sbctl  # create/enroll Secure Boot keys, re-sign the bootloader
   ];
 
   boot = {
     loader = {
       efi.canTouchEfiVariables = true;
-      grub = {
-        enable = true;
-        useOSProber = true;
-        devices = [ "nodev" ];
-        efiSupport = true;
 
-        theme = ./tsushima;
-        configurationLimit = 5;  # max 5 versions in bootloader
+      # Limine replaces GRUB so the bootloader can be signed with sbctl for
+      # UEFI Secure Boot, and so Windows (on its own ESP) can be chainloaded.
+      # Two-phase rollout: this config installs Limine with Secure Boot off;
+      # verify NixOS *and* Windows boot, then set secureBoot.enable = true
+      # after `sbctl create-keys` + `sbctl enroll-keys` have been run.
+      limine = {
+        enable = true;
+        maxGenerations = 5;  # max 5 versions in bootloader
+        enableEditor = false;  # no `init=/bin/sh` root escape at the menu
+
+        # Windows Boot Manager lives on the 500 GB SSD's ESP (nvme0n1p1),
+        # separate from NixOS's ESP. Chainload it by GPT partition GUID so it
+        # is independent of drive enumeration. Limine lets the firmware verify
+        # the Microsoft signature when Secure Boot is active.
+        extraEntries = ''
+          /Windows Boot Manager
+            comment: Windows (nvme0n1p1, 500 GB SSD)
+            protocol: efi
+            path: guid(37a823d9-174c-419a-bf75-3546adcbf718):/EFI/Microsoft/Boot/bootmgfw.efi
+        '';
+
+        secureBoot = {
+          # Phase 2: flip to true after the sbctl keys are created/enrolled.
+          enable = false;
+        };
       };
     };
   };
