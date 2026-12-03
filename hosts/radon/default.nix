@@ -82,7 +82,12 @@ in
 
   boot = {
     loader = {
-      efi.canTouchEfiVariables = true;
+      # The MSI firmware ignores BootOrder changes made by the OS and only
+      # follows its own boot priority list. Don't let NixOS delete/recreate the
+      # working "Limine" entry (that risks the BIOS dropping it again); the
+      # entry is managed from the BIOS and the F11 menu. Limine is still
+      # installed at the path that entry uses.
+      efi.canTouchEfiVariables = false;
 
       # Limine replaces GRUB so the bootloader can be signed with sbctl for
       # UEFI Secure Boot, and so Windows (on its own ESP) can be chainloaded.
@@ -93,6 +98,11 @@ in
         enable = true;
         maxGenerations = 5;  # max 5 versions in bootloader
         enableEditor = false;  # no `init=/bin/sh` root escape at the menu
+
+        # Override the default (which follows canTouchEfiVariables) so Limine
+        # still installs to \EFI\limine\BOOTX64.EFI, the path the existing
+        # "Limine" NVRAM entry points at, instead of \EFI\BOOT\BOOTX64.EFI.
+        efiInstallAsRemovable = false;
 
         # Note: this MSI PRO Z690-A does not follow the UEFI BootOrder variable
         # on its own. "Limine" must also be first in the BIOS boot priority
