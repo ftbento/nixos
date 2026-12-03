@@ -94,6 +94,13 @@ in
         maxGenerations = 5;  # max 5 versions in bootloader
         enableEditor = false;  # no `init=/bin/sh` root escape at the menu
 
+        # MSI PRO Z690-A firmware ignores custom NVRAM boot entries on a normal
+        # boot (they only work via the F11 menu). Install Limine at the
+        # firmware's default fallback path instead: \EFI\BOOT\BOOTX64.EFI.
+        # The BIOS enumerates that as an ordinary "UEFI OS" boot device, which
+        # it will actually honour.
+        efiInstallAsRemovable = true;
+
         # Windows Boot Manager lives on the 500 GB SSD's ESP (nvme0n1p1),
         # separate from NixOS's ESP. Chainload it by GPT partition GUID so it
         # is independent of drive enumeration. Limine lets the firmware verify
