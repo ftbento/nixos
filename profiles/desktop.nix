@@ -21,6 +21,7 @@
     ../modules/software/gaming.nix
     ../modules/software/flatpak.nix
     ../modules/software/rustdesk.nix
+    ../modules/software/sunshine.nix
     ../modules/software/vpn.nix
     ../modules/software/netbird.nix
     ../modules/software/localsend.nix
@@ -61,9 +62,36 @@
     quickshell.enable = false;
   };
 
+  # Graphical file manager / app selector: Nemo (Cinnamon). GTK3, so it follows
+  # the Stylix/adw-gtk3 GTK theme, and it is a lot nicer than Thunar (tabs,
+  # configurable toolbar, breadcrumb path bar). Its desktop entry claims
+  # inode/directory and it owns org.freedesktop.FileManager1, so "open folder"
+  # from the launcher, xdg-open, and "reveal in file manager" all land here.
+  # yazi stays the TUI navigator (home/modules/yazi.nix).
+  environment.systemPackages = with pkgs; [
+    nemo-with-extensions  # nemo + folder-color-switcher/emblems/fileroller/python
+    ffmpegthumbnailer     # video thumbnails (Nemo reads share/thumbnailers)
+  ];
+
+  # Backend Nemo expects off-Cinnamon: gvfs (trash, remote/network locations,
+  # recent, removable-media mounting).
+  services.gvfs.enable = true;
+
   # Desktop home-manager configuration for the primary user.
   home-manager.users.${config.workstation.user} = {
     imports = [ inputs.noctalia.homeModules.default ];
+
+    # Default app selector: directories open in Nemo. Nemo also owns the
+    # org.freedesktop.FileManager1 D-Bus name, so "reveal in file manager" from
+    # browsers/other apps lands here too. (The XDG FileChooser portal dialog
+    # itself is GTK's, from xdg-desktop-portal-gtk; Nemo doesn't back it.)
+    xdg.mimeApps = {
+      enable = true;
+      defaultApplications = {
+        "inode/directory" = "nemo.desktop";
+        "application/x-gnome-saved-search" = "nemo.desktop";
+      };
+    };
 
     # Declarative Noctalia config (~/.config/noctalia/config.toml). Everything
     # that was previously tweaked at runtime (bar layout, launcher, wallpaper,
@@ -91,6 +119,9 @@
           screenshot = {
             copy_to_clipboard = true;
             save_to_file = true;
+            # Keep screenshots grouped in ~/Pictures/screenshots rather than
+            # loose in ~/Pictures (Noctalia's default when directory is unset).
+            directory = "~/Pictures/screenshots";
           };
           launcher = {
             categories = false;
@@ -128,7 +159,7 @@
         # transparent bar background, so only the capsule groups are visible,
         # spread across the full width via margin_ends = 0. layer stays "top"
         # (the default), so the bar is already hidden beneath fullscreen apps.
-        # Each capsule gets a surface_variant fill from the settings window.
+        # Each capsule gets a surface_container fill from the settings window.
         # Layout: (notifications workspaces date) | (control center) |
         # (tray) (volume battery session).
         bar.main = {
@@ -144,7 +175,7 @@
               id = "start";
               members = [ "notifications" "workspaces" "date" ];
               padding = 12.0;
-              fill = "surface_variant";
+              fill = "surface_container";
               opacity = 1.0;
               accordion = false;
               accordion_direction = "end";
@@ -154,7 +185,7 @@
               id = "center";
               members = [ "control-center" ];
               padding = 12.0;
-              fill = "surface_variant";
+              fill = "surface_container";
               opacity = 1.0;
               accordion = false;
               accordion_direction = "end";
@@ -164,7 +195,7 @@
               id = "end";
               members = [ "tray" ];
               padding = 12.0;
-              fill = "surface_variant";
+              fill = "surface_container";
               opacity = 1.0;
               accordion = false;
               accordion_direction = "end";
@@ -174,7 +205,7 @@
               id = "end2";
               members = [ "battery" "volume" "session" ];
               padding = 12.0;
-              fill = "surface_variant";
+              fill = "surface_container";
               opacity = 1.0;
               accordion = false;
               accordion_direction = "end";

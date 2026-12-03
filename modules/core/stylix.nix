@@ -33,6 +33,16 @@
       size = 24;
     };
 
+    # Icon theme: Papirus with its folder icons recolored to Catppuccin Mocha
+    # (accent blue, matching the base16 palette). Without this, GTK apps fall
+    # back to the bare hicolor icons and folders look generic.
+    icons = {
+      enable = true;
+      package = pkgs.catppuccin-papirus-folders;
+      dark = "Papirus-Dark";
+      light = "Papirus-Light";
+    };
+
     targets = {
       # Keep the custom tsushima GRUB theme instead of the generated one
       grub.enable = false;

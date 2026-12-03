@@ -120,6 +120,11 @@ in
 
     xdg.configFile."hypr/host.lua".source = ./hyprland-host.lua;
 
+    # Open PDFs in Zen (the browser installed above) rather than LibreOffice
+    # Draw, which otherwise claims application/pdf as its default handler.
+    # Zen's bundled pdf.js viewer renders local files passed on the CLI.
+    xdg.mimeApps.defaultApplications."application/pdf" = "zen-beta.desktop";
+
     programs.noctalia.settings = {
       # Pixelfed default.jpg on every output.
       wallpaper = {

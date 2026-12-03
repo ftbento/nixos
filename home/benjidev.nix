@@ -95,6 +95,13 @@ in {
           HostName = "100.89.184.16";
           User = "ubuntu";
         };
+
+        "palladium-ampere 129.153.43.135" = {
+          HostName = "129.153.43.135";
+          User = "opc";
+          IdentityFile = "~/.ssh/palladium-ampere";
+          IdentitiesOnly = true;
+        };
       };
     };
   };
