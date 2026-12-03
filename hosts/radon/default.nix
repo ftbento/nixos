@@ -91,9 +91,9 @@ in
 
       # Limine replaces GRUB so the bootloader can be signed with sbctl for
       # UEFI Secure Boot, and so Windows (on its own ESP) can be chainloaded.
-      # Two-phase rollout: this config installs Limine with Secure Boot off;
-      # verify NixOS *and* Windows boot, then set secureBoot.enable = true
-      # after `sbctl create-keys` + `sbctl enroll-keys` have been run.
+      # Limine signs itself during activation; the keys are enrolled into the
+      # firmware separately, only after the signed loader has been verified
+      # booting with Secure Boot still off.
       limine = {
         enable = true;
         maxGenerations = 5;  # max 5 versions in bootloader
@@ -108,13 +108,13 @@ in
         # on its own. "Limine" must also be first in the BIOS boot priority
         # list; once set there, this managed entry is what the firmware boots.
 
-        # Windows Boot Manager lives on the 500 GB SSD's ESP (nvme0n1p1),
-        # separate from NixOS's ESP. Chainload it by GPT partition GUID so it
-        # is independent of drive enumeration. Limine lets the firmware verify
-        # the Microsoft signature when Secure Boot is active.
+        # Windows Boot Manager lives on the Windows SSD's ESP, separate from
+        # NixOS's ESP. Chainload it by GPT partition GUID so it is independent
+        # of drive enumeration. Limine lets the firmware verify the Microsoft
+        # signature when Secure Boot is active.
         extraEntries = ''
           /Windows Boot Manager
-            comment: Windows (nvme0n1p1, 500 GB SSD)
+            comment: Windows (500 GB SSD)
             protocol: efi
             path: guid(37a823d9-174c-419a-bf75-3546adcbf718):/EFI/Microsoft/Boot/bootmgfw.efi
         '';
