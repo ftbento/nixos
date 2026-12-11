@@ -40,9 +40,8 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    ytm-player = {
-      url = "github:peternaame-boop/ytm-player";
-      inputs.nixpkgs.follows = "nixpkgs-unstable";
+    metrolist = {
+      url = "github:MetrolistGroup/Metrolist";
     };
 
     # Pin to the cachix branch so we always track the latest already-cached

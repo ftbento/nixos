@@ -309,7 +309,7 @@
       # (webFrame defineProperty error). Use obsidian from the previous
       # nixpkgs revision until nixpkgs ships a compatible build.
       (import inputs.nixpkgs-old { system = pkgs.stdenv.hostPlatform.system; config = pkgs.config; }).obsidian
-      inputs.ytm-player.packages.${pkgs.stdenv.hostPlatform.system}.default
+      inputs.metrolist.packages.${pkgs.stdenv.hostPlatform.system}.default
       nerd-fonts.jetbrains-mono
     ];
   };
