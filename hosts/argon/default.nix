@@ -173,7 +173,7 @@ in
     serviceConfig = {
       ExecStart = let
         script = pkgs.writeText "wake-radon-web.py" ''
-import http.server, subprocess
+import html, http.server, subprocess
 
 RADON_MAC = "d8:bb:c1:d8:0c:a7"
 WAKEONLAN = "${pkgs.wakeonlan}/bin/wakeonlan"
@@ -222,9 +222,9 @@ class H(http.server.BaseHTTPRequestHandler):
                 ok = r.returncode == 0
                 color = '#86efac' if ok else '#fca5a5'
                 label = 'Magic packet sent.' if ok else 'Wake command failed.'
-                msg = f"<p style='color:{color}'>{label}</p><pre>{out}</pre>"
+                msg = f"<p style='color:{color}'>{label}</p><pre>{html.escape(out)}</pre>"
             except Exception as e:
-                msg = f"<p style='color:#fca5a5'>Error: {e}</p>"
+                msg = f"<p style='color:#fca5a5'>Error: {html.escape(str(e))}</p>"
         self._send(self._page(msg))
     def log_message(self, *a): pass
 
