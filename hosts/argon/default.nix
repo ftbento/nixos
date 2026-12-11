@@ -162,11 +162,93 @@ in
   # Homepage UI behind nginx on :80: clickable cards for every service on this
   # box. Web UIs open directly; non-web services (SSH, CouchDB, Tailscale) open
   # a generated /info/<slug> page explaining how to use them.
+  # Wake-on-LAN target for radon (enp8s0). Set RADON_MAC to radon's real MAC.
+  # Find it on radon with: ip link show enp8s0
+  # Then rebuild argon: sudo nixos-rebuild switch --flake .#argon
+  # (Placeholder is safe: the /wake page shows a config warning until set.)
+  systemd.services.wake-radon-web = {
+    description = "Tiny web endpoint to wake radon via WoL";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "network.target" ];
+    serviceConfig = {
+      ExecStart = let
+        script = pkgs.writeText "wake-radon-web.py" ''
+import http.server, subprocess
+
+RADON_MAC = "d8:bb:c1:d8:0c:a7"
+WAKEONLAN = "${pkgs.wakeonlan}/bin/wakeonlan"
+
+PAGE = """<!DOCTYPE html>
+<html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>
+<title>Wake Radon</title>
+<style>
+  :root{color-scheme:dark} body{margin:0;padding:2.5rem 1.25rem;font-family:ui-sans-serif,system-ui,sans-serif;background:#0b1120;color:#e2e8f0}
+  main{max-width:40rem;margin:0 auto} a{color:#38bdf8;text-decoration:none}
+  .card{background:#111827;border:1px solid #1f2937;border-radius:.75rem;padding:1.25rem;margin-top:1rem}
+  button{background:#2563eb;color:#fff;border:0;border-radius:.5rem;padding:.75rem 1.25rem;font-size:1rem;cursor:pointer}
+  button:hover{background:#1d4ed8} .muted{color:#94a3b8;font-size:.9rem} pre{white-space:pre-wrap}
+</style></head><body><main>
+<a href='/'>&larr; Back to dashboard</a>
+<h1>Wake Radon</h1>
+<p class='muted'>Sends a Wake-on-LAN magic packet to radon ({mac}) on the LAN. After it boots, connect via Moonlight/Sunshine over Tailscale.</p>
+<div class='card'>
+  <form method='POST' action='/wake/'>
+    <button type='submit'>Wake radon</button>
+  </form>
+  {result}
+</div>
+<p class='muted'>Note: this only powers on radon (WoL). Sunshine starts automatically after boot via autologin + lock.</p>
+</main></body></html>"""
+
+class H(http.server.BaseHTTPRequestHandler):
+    def _send(self, body, status=200):
+        b=body.encode()
+        self.send_response(status)
+        self.send_header('Content-Type','text/html; charset=utf-8')
+        self.send_header('Content-Length', str(len(b)))
+        self.end_headers()
+        self.wfile.write(b)
+    def do_GET(self):
+        self._send(PAGE.format(mac=RADON_MAC, result=""))
+    def do_POST(self):
+        if RADON_MAC == "REPLACE_WITH_RADON_ENP8S0_MAC":
+            msg = "<p style='color:#fca5a5'>radon MAC is not configured yet. Set RADON_MAC in hosts/argon/default.nix (find with <code>ip link show enp8s0</code> on radon) and rebuild argon.</p>"
+        else:
+            try:
+                r = subprocess.run([WAKEONLAN, RADON_MAC], capture_output=True, text=True, timeout=10)
+                out = (r.stdout + r.stderr).strip()
+                ok = r.returncode == 0
+                color = '#86efac' if ok else '#fca5a5'
+                label = 'Magic packet sent.' if ok else 'Wake command failed.'
+                msg = f"<p style='color:{color}'>{label}</p><pre>{out}</pre>"
+            except Exception as e:
+                msg = f"<p style='color:#fca5a5'>Error: {e}</p>"
+        self._send(PAGE.format(mac=RADON_MAC, result=msg))
+    def log_message(self, *a): pass
+
+http.server.ThreadingHTTPServer(('127.0.0.1', 18080), H).serve_forever()
+'';
+      in "${pkgs.python3}/bin/python3 ${script}";
+      Restart = "always";
+      RestartSec = 2;
+      DynamicUser = true;
+      NoNewPrivileges = true;
+      PrivateTmp = true;
+      ProtectHome = true;
+      ProtectSystem = "strict";
+    };
+  };
+
   services.dashboard = {
     enable = true;
     # Homepage checks the Host header, so every name/IP used to reach the
     # dashboard must be allowed (nginx preserves it on the way through).
     allowedHosts = [ "argon.note-tawny.ts.net" "10.8.90.205" ];
+    # Button page that wakes radon via WoL (served by wake-radon-web below).
+    extraNginxLocations = {
+      "= /wake" = { return = "302 /wake/"; };
+      "/wake/" = { proxyPass = "http://127.0.0.1:18080/"; };
+    };
     services = [
       # --- Web UIs ---
       {
@@ -185,7 +267,14 @@ in
         href = "http://argon.note-tawny.ts.net:3001";
         siteMonitor = "http://argon.note-tawny.ts.net:3001";
       }
-      # --- No web UI: docs pages under /info/<slug> ---
+      # --- No web UI / actions ---
+      {
+        group = "Access & Infrastructure";
+        name = "Wake Radon";
+        description = "Send Wake-on-LAN to radon (power on for Moonlight)";
+        icon = "mdi-power";
+        href = "/wake/";
+      }
       {
         group = "Access & Infrastructure";
         name = "SSH";

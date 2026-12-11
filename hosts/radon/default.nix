@@ -45,6 +45,23 @@ in
     };
   };
 
+  # Wake-on-LAN for the wired NIC so argon can power radon on after a
+  # power loss / full shutdown. Also enable "Wake on PCIe/LAN" in BIOS and
+  # disable ErP/deep power-off modes that cut standby power to the NIC.
+  networking.interfaces.enp8s0.wakeOnLan.enable = true;
+
+  # Auto-login into the Hyprland desktop session on boot so Sunshine (a user
+  # service tied to graphical-session.target) starts without local interaction.
+  # This is mainly for the rare power-loss/full-shutdown case (normal flow is
+  # suspend/resume). It does NOT remove the account password or make sudo
+  # passwordless; the session is locked immediately on start (see hypridle/exec
+  # below) so physical console access still requires the password.
+  services.displayManager.autoLogin = {
+    enable = true;
+    user = config.workstation.user;
+  };
+  services.displayManager.defaultSession = "hyprland-uwsm";
+
 
   # Auto-mount data drives (mounted by systemd at boot; nofail = won't block boot if absent)
   fileSystems."/mnt/games" = {

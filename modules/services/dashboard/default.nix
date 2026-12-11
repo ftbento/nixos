@@ -270,6 +270,12 @@ in
       ];
       description = "Services shown on the dashboard";
     };
+
+    extraNginxLocations = lib.mkOption {
+      type = lib.types.attrs;
+      default = { };
+      description = "Extra nginx location blocks merged into the dashboard vhost (e.g. action endpoints).";
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -290,7 +296,7 @@ in
           addr = "0.0.0.0";
           port = cfg.port;
         }];
-        locations = {
+        locations = cfg.extraNginxLocations // {
           "/info/" = {
             alias = "${infoSite}/";
           };
