@@ -190,12 +190,12 @@ PAGE = """<!DOCTYPE html>
 </style></head><body><main>
 <a href='/'>&larr; Back to dashboard</a>
 <h1>Wake Radon</h1>
-<p class='muted'>Sends a Wake-on-LAN magic packet to radon ({mac}) on the LAN. After it boots, connect via Moonlight/Sunshine over Tailscale.</p>
+<p class='muted'>Sends a Wake-on-LAN magic packet to radon (__MAC__) on the LAN. After it boots, connect via Moonlight/Sunshine over Tailscale.</p>
 <div class='card'>
   <form method='POST' action='/wake/'>
     <button type='submit'>Wake radon</button>
   </form>
-  {result}
+  __RESULT__
 </div>
 <p class='muted'>Note: this only powers on radon (WoL). Sunshine starts automatically after boot via autologin + lock.</p>
 </main></body></html>"""
@@ -208,8 +208,10 @@ class H(http.server.BaseHTTPRequestHandler):
         self.send_header('Content-Length', str(len(b)))
         self.end_headers()
         self.wfile.write(b)
+    def _page(self, result=""):
+        return PAGE.replace("__MAC__", RADON_MAC).replace("__RESULT__", result)
     def do_GET(self):
-        self._send(PAGE.format(mac=RADON_MAC, result=""))
+        self._send(self._page())
     def do_POST(self):
         if RADON_MAC == "REPLACE_WITH_RADON_ENP8S0_MAC":
             msg = "<p style='color:#fca5a5'>radon MAC is not configured yet. Set RADON_MAC in hosts/argon/default.nix (find with <code>ip link show enp8s0</code> on radon) and rebuild argon.</p>"
@@ -223,7 +225,7 @@ class H(http.server.BaseHTTPRequestHandler):
                 msg = f"<p style='color:{color}'>{label}</p><pre>{out}</pre>"
             except Exception as e:
                 msg = f"<p style='color:#fca5a5'>Error: {e}</p>"
-        self._send(PAGE.format(mac=RADON_MAC, result=msg))
+        self._send(self._page(msg))
     def log_message(self, *a): pass
 
 http.server.ThreadingHTTPServer(('127.0.0.1', 18080), H).serve_forever()
