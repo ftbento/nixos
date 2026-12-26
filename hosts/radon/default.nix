@@ -62,6 +62,15 @@ in
   };
   services.displayManager.defaultSession = "hyprland-uwsm";
 
+  # --- Tailscale SSH (remote recovery) -------------------------------------
+  # Lets tailnet members ssh into radon using their Tailscale identity instead
+  # of a host sshd/authorized_keys. `tailscale set --ssh` is applied at boot by
+  # the NixOS module; the tailnet ACL policy must contain an `ssh` rule (see
+  # the tailnet admin console). Port 22 on tailscale0 is opened for the
+  # tailscaled SSH listener.
+  services.tailscale.extraSetFlags = [ "--ssh" ];
+  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 22 ];
+
 
   # Auto-mount data drives (mounted by systemd at boot; nofail = won't block boot if absent)
   fileSystems."/mnt/games" = {
