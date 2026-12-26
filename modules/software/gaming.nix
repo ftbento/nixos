@@ -14,6 +14,12 @@
     # extest.enable = true;
   };
 
+  # --- Heroic Games Launcher (Epic / GOG / Amazon) ---
+  # Non-Steam stores run through Heroic, which drives Epic via legendary and
+  # plays Windows titles with Proton-GE/Wine. MangoHud, gamemoderun and
+  # gamescope are already on PATH, so Heroic's per-game toggles work as-is.
+  environment.systemPackages = with pkgs; [ heroic ];
+
   # --- Feral GameMode (on-demand performance) ---
   programs.gamemode = {
     enable = true;
