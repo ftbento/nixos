@@ -95,6 +95,11 @@ in
   programs.appimage = {
     enable = true;
     binfmt = true;
+    # Some AppImages' bundled GIO TLS module needs libgnutls.so.30 from the
+    # appimage-run FHS environment (e.g. SatisfactoryModManager HTTPS).
+    package = pkgs.appimage-run.override {
+      extraPkgs = pkgs: [ pkgs.gnutls ];
+    };
   };
 
   # Run dynamically-linked, non-Nix binaries (e.g. prebuilt game servers/tools)
